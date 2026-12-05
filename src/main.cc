@@ -1,13 +1,15 @@
 #include <iostream>
 #include <string>
 
+#include "../include/nao/lexer.hh"
+
 int main(int argc, char *argv[]){
-    char ki = '"';
+    char chonchon = '"';
 
     if(argc < 2){
         std::cerr << "Not enough Arguments was turned." << std::endl;
         std::cerr << "Usage: taka <input.nao>" << std::endl;
-        std::cerr << "Type " << ki << "taka --help" << ki << " to find more out" << std::endl;
+        std::cerr << "Type " << chonchon << "taka --help" << chonchon << " to find more out" << std::endl;
         return 1;
     }
 
@@ -23,6 +25,8 @@ int main(int argc, char *argv[]){
         std::cout << "Taka target Platform: x86_64-pc-linux-gnu" << std::endl;
         return 0;
     }
+
+    lexer(argv[1]);
 
     return 0;
 }
