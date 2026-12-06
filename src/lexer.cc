@@ -42,6 +42,7 @@ std::string tokens_to_asm(const std::vector<Token> &tokens) {
 void lexer(std::string filename) {
 
   std::vector<Token> tokens{};
+  std::string number_literal;
 
   unsigned int idx{};
   char buffer[256]{};
@@ -64,6 +65,15 @@ void lexer(std::string filename) {
 
   if (input.is_open()) {
     while (input.get(current)) {
+      if (std::isdigit(current)) {
+        number_literal += current;
+        continue;
+      }
+      if (!number_literal.empty()) {
+        tokens.push_back({.type = TokenType::INT_LIT, .value = number_literal});
+        number_literal.clear();
+      }
+
       if (std::isalpha(current)) {
         add(current);
         std::cout << buffer << std::endl;
@@ -76,12 +86,7 @@ void lexer(std::string filename) {
         continue;
       } else if (std::isdigit(current)) {
         add(current);
-        std::cout << current << std::endl;
         tokens.push_back({.type = TokenType::INT_LIT, .value = buffer});
-        std::cout << "Token Int with the value of " << buffer
-                  << " has been written in the Token List" << std::endl;
-        std::fill(std::begin(buffer), std::end(buffer), '\0');
-        idx = 0;
       } else if (current == ';') {
         tokens.push_back({.type = TokenType::SEMI});
         std::fill(std::begin(buffer), std::end(buffer), '\0');
@@ -93,6 +98,10 @@ void lexer(std::string filename) {
         continue;
       }
     }
+  }
+
+  if (!number_literal.empty()) {
+    tokens.push_back({.type = TokenType::INT_LIT, .value = number_literal});
   }
 
   input.close();
