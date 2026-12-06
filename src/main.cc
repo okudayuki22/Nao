@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <iostream>
 #include <string>
 
@@ -27,6 +28,9 @@ int main(int argc, char *argv[]){
     }
 
     lexer(argv[1]);
+
+    std::system("nasm -f elf64 out.s");
+    std::system("ld -o out out.o");
 
     return 0;
 }

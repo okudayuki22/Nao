@@ -1,17 +1,13 @@
-#include <algorithm>
 #include <cctype>
 #include <cstdlib>
-#include <cstring>
 #include <fstream>
 #include <ios>
 #include <iostream>
 #include <optional>
 #include <ostream>
+#include <sstream>
 #include <string>
-#include <string_view>
 #include <vector>
-
-#include "../include/nao/keywords_list.hh"
 
 enum class TokenType {
     EXIT,
@@ -24,19 +20,29 @@ struct Token{
     std::optional<std::string> value {};
 };
 
+std::string tokens_to_asm(const std::vector<Token>& tokens){
+    std::stringstream output;
+    output << "global _start\n_start:\n";
+    for(int i = 0; i < tokens.size(); i++){
+        const Token& token = tokens.at(i);
+        if(token.type == TokenType::EXIT){
+            if(i + 1 < tokens.size() && tokens.at(i + 1).type == TokenType::INT_LIT){
+                if(i + 2 < tokens.size() && tokens.at(i + 2).type == TokenType::SEMI){
+                    output << "    mov rax, 60\n";
+                    output << "    mov rdi, " << tokens.at(i +1).value.value() << "\n";
+                    output << "    syscall";
+                }
+            }
+        }
+    }
+    return output.str();
+}
+
 void lexer(std::string filename){
     
     std::vector<Token> tokens {};
+    std::string buffer;
     
-    unsigned int idx{};
-    char buffer[256] {};
-    auto add = [&]( char it ) -> void {
-        if ( idx == std::size( buffer ) - 1 ) {
-            return;  // cant add
-        }
-        buffer[ idx ] = it;
-        idx += 1;
-    };
     
     char current;
     std::fstream input(filename, std::ios::in);
@@ -49,22 +55,27 @@ void lexer(std::string filename){
     if(input.is_open()){
         while(input.get(current)){
             if(std::isalpha(current)){
-                add(current);
+                buffer.push_back(current);
                 std::cout << buffer << std::endl;
             }
-            if(std::isdigit(current)){
-                add(current);
+            if(current == ';'){
+                buffer.push_back(current);
+                std::cout << buffer << std::endl;
+                tokens.push_back({.type = TokenType::SEMI});
+                buffer.clear();
+                std::cout << "SEMI and Value to it has been added to the Token List" << std::endl;
+            }
+           if(std::isdigit(current)){
+                buffer.push_back(current);
                 std::cout << buffer << std::endl;
                 tokens.push_back({.type = TokenType::INT_LIT, .value = buffer});
-                std::fill(std::begin(buffer), std::end(buffer), '\0');
-                idx = 0;
+                buffer.clear();
                 std::cout << "INT LIT and Value to it has been added to the Token List" << std::endl;
             }
-            if(buffer == exit_keyword){
+            if(buffer == "exit"){
                 tokens.push_back({.type = TokenType::EXIT});
-                std::fill(std::begin(buffer), std::end(buffer), '\0');
-                idx = 0;
-                std::cout << "Exit has been added to the Token List" << std::endl;
+                buffer.clear();
+                std::cout << "EXIT has been added to the Token List" << std::endl;
                 continue;
             }
             if(std::isspace(current)){
@@ -74,4 +85,12 @@ void lexer(std::string filename){
     }
 
     input.close();
+
+    std::cout << tokens_to_asm(tokens) << std::endl;
+
+    {
+        std::fstream file("out.s", std::ios::out);
+        file << tokens_to_asm(tokens);
+    }
+
 }

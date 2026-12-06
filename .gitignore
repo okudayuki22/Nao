@@ -1,1 +1,6 @@
 /build
+/.vscode
+
+out
+out.o
+out.s
